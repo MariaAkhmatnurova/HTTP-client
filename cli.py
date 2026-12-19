@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 from batch import BatchItem, load_batch
 from core import DEFAULT_TIMEOUT, HttpClient, build_request, parse_headers, save_body
@@ -24,6 +25,13 @@ def build_parser():
     p.add_argument("--debug", action="store_true",
                    help="показывать Traceback при непредвиденных ошибках")
     return p
+
+
+def same_file(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
 
 
 def report(response, output):
@@ -65,6 +73,10 @@ def main(argv=None):
     if bool(args.url) == bool(args.batch):
         parser.error("укажите либо URL, либо --batch файл")
     try:
+        if args.data and args.data.startswith("@") and args.output:
+            input_file = args.data[1:]
+            if same_file(input_file, args.output):
+                raise ValueError("Входной и выходной файлы не должны совпадать")
         return run(args)
     except (ValueError, OSError) as e:
         print(f"Ошибка: {e}", file=sys.stderr)
